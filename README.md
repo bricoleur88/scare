@@ -12,11 +12,13 @@ KISA 주요정보통신기반시설
     - Ubuntu 24.04
 
 - Profiles
-    - kisa
+    - kisa2026
         - Korea Internet & Security Agency
         - Unix/Linux 67 controls (U-01 ~ U-67)
 
 ## 주의사항 및 Usage 
+- 일부 Hardware 및 시스템의 경우 다음과 같은 문제점이 발생할 수 있음을 확인하였습니다. 
+
 - NVIDIA Driver 및 NVIDIA container toolkit 을 설치하기 전에 스크립트를 실행할 것을 권장
     - apt update에 의한 NIVIDIA container toolkit 에러로 nvidia-smi 정상적인 로드가 되지 않음을 발견
     - 가급적 docker 및 nvidia 관련 설치 전 미리 스크립트 진단 및 조치를 하고 진행할 것을 권장

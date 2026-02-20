@@ -43,12 +43,7 @@ ubuntu2004() {
 
     port_should_be_open tcp 22
     port_should_be_open tcp 80
-    port_should_be_open tcp 8000
-    port_should_be_open tcp 8203
-    port_should_be_open tcp 1947
-    port_should_be_open udp 1947
-    port_should_be_open tcp 1948
-    port_should_be_open tcp 13824
+
 
 
     MATCH_RESULT=$(
@@ -57,12 +52,7 @@ ubuntu2004() {
         grep -v "^target" |\
         grep -v "tcp dpt:22" |\
         grep -v "tcp dpt:80" |\
-        grep -v "tcp dpt:8000" |\
-        grep -v "tcp dpt:8203" |\
-        grep -v "tcp dpt:1947" |\
-        grep -v "udp dpt:1947" |\
-        grep -v "tcp dpt:1948" |\
-        grep -v "tcp dpt:13824"
+        grep -v "tcp dpt:81"
     )
 
     if [ -z "${MATCH_RESULT}" ];then
@@ -84,9 +74,10 @@ ubuntu2404() {
     # ACCEPT     tcp  --  0.0.0.0/0            0.0.0.0/0            tcp dpt:22
     # ACCEPT     tcp  --  0.0.0.0/0            0.0.0.0/0            tcp dpt:80
     
-    #임의추가한 포트들 명시
+    #임의 추가한 포트들을 같은 패턴으로 명시하세요.
     port_should_be_open tcp 22
     port_should_be_open tcp 80
+    port_should_be_open tcp 81
 
 
 
@@ -94,9 +85,10 @@ ubuntu2404() {
         iptables -nL ufw-user-input |\
         grep -v "^Chain ufw-user-input" |\
         grep -v "^target" |\
-        #임의 추가한 포트들을 명시 
+        #임의 추가한 포트들을 명시하세요.
         grep -v "tcp dpt:22" |\
-        grep -v "tcp dpt:80"
+        grep -v "tcp dpt:80" |\
+        grep -v "tcp dpt:81"
 
     )
 
