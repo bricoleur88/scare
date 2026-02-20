@@ -1,0 +1,416 @@
+{
+  "01_unix": {
+    "1_account_management": [
+      {
+        "code": "U-01",
+        "title": "root 계정 원격 접속 제한",
+        "korean_category": "UNIX > 1. 계정 관리",
+        "filename": "u-01.md"
+      },
+      {
+        "code": "U-02",
+        "title": "비밀번호 관리정책 설정",
+        "korean_category": "UNIX > 1. 계정 관리",
+        "filename": "u-02.md"
+      },
+      {
+        "code": "U-03",
+        "title": "계정 잠금 임계값 설정",
+        "korean_category": "UNIX > 1. 계정 관리",
+        "filename": "u-03.md"
+      },
+      {
+        "code": "U-04",
+        "title": "비밀번호 파일 보호",
+        "korean_category": "UNIX > 1. 계정 관리",
+        "filename": "u-04.md"
+      },
+      {
+        "code": "U-05",
+        "title": "root 이외의 UID가 ‘0’ 금지",
+        "korean_category": "UNIX > 1. 계정 관리",
+        "filename": "u-05.md"
+      },
+      {
+        "code": "U-06",
+        "title": "사용자 계정 su 기능 제한",
+        "korean_category": "UNIX > 1. 계정 관리",
+        "filename": "u-06.md"
+      },
+      {
+        "code": "U-07",
+        "title": "불필요한 계정 제거",
+        "korean_category": "UNIX > 1. 계정 관리",
+        "filename": "u-07.md"
+      },
+      {
+        "code": "U-08",
+        "title": "관리자 그룹에 최소한의 계정 포함",
+        "korean_category": "UNIX > 1. 계정 관리",
+        "filename": "u-08.md"
+      },
+      {
+        "code": "U-09",
+        "title": "계정이 존재하지 않는 GID 금지",
+        "korean_category": "UNIX > 1. 계정 관리",
+        "filename": "u-09.md"
+      },
+      {
+        "code": "U-10",
+        "title": "동일한 UID 금지",
+        "korean_category": "UNIX > 1. 계정 관리",
+        "filename": "u-10.md"
+      },
+      {
+        "code": "U-11",
+        "title": "사용자 shell 점검",
+        "korean_category": "UNIX > 1. 계정 관리",
+        "filename": "u-11.md"
+      },
+      {
+        "code": "U-12",
+        "title": "세션 종료 시간 설정",
+        "korean_category": "UNIX > 1. 계정 관리",
+        "filename": "u-12.md"
+      },
+      {
+        "code": "U-13",
+        "title": "안전한 비밀번호 암호화 알고리즘 사용",
+        "korean_category": "UNIX > 1. 계정 관리",
+        "filename": "u-13.md"
+      }
+    ],
+    "2_file_directory_management": [
+      {
+        "code": "U-14",
+        "title": "root 홈, 패스 디렉터리 권한 및 패스 설정",
+        "korean_category": "UNIX > 2. 파일 및 디렉토리 관리",
+        "filename": "u-14.md"
+      },
+      {
+        "code": "U-15",
+        "title": "파일 및 디렉터리 소유자 설정",
+        "korean_category": "UNIX > 2. 파일 및 디렉토리 관리",
+        "filename": "u-15.md"
+      },
+      {
+        "code": "U-16",
+        "title": "/etc/passwd 파일 소유자 및 권한 설정",
+        "korean_category": "UNIX > 2. 파일 및 디렉토리 관리",
+        "filename": "u-16.md"
+      },
+      {
+        "code": "U-17",
+        "title": "시스템 시작 스크립트 권한 설정",
+        "korean_category": "UNIX > 2. 파일 및 디렉토리 관리",
+        "filename": "u-17.md"
+      },
+      {
+        "code": "U-18",
+        "title": "/etc/shadow 파일 소유자 및 권한 설정",
+        "korean_category": "UNIX > 2. 파일 및 디렉토리 관리",
+        "filename": "u-18.md"
+      },
+      {
+        "code": "U-19",
+        "title": "/etc/hosts 파일 소유자 및 권한 설정",
+        "korean_category": "UNIX > 2. 파일 및 디렉토리 관리",
+        "filename": "u-19.md"
+      },
+      {
+        "code": "U-20",
+        "title": "/etc/(x)inetd.conf 파일 소유자 및 권한 설정",
+        "korean_category": "UNIX > 2. 파일 및 디렉토리 관리",
+        "filename": "u-20.md"
+      },
+      {
+        "code": "U-21",
+        "title": "/etc/(r)syslog.conf 파일 소유자 및 권한 설정",
+        "korean_category": "UNIX > 2. 파일 및 디렉토리 관리",
+        "filename": "u-21.md"
+      },
+      {
+        "code": "U-22",
+        "title": "/etc/services 파일 소유자 및 권한 설정",
+        "korean_category": "UNIX > 2. 파일 및 디렉토리 관리",
+        "filename": "u-22.md"
+      },
+      {
+        "code": "U-23",
+        "title": "SUID, SGID, Sticky bit 설정 파일 점검",
+        "korean_category": "UNIX > 2. 파일 및 디렉토리 관리",
+        "filename": "u-23.md"
+      },
+      {
+        "code": "U-24",
+        "title": "사용자, 시스템 환경변수 파일 소유자 및 권한 설정",
+        "korean_category": "UNIX > 2. 파일 및 디렉토리 관리",
+        "filename": "u-24.md"
+      },
+      {
+        "code": "U-25",
+        "title": "world writable 파일 점검",
+        "korean_category": "UNIX > 2. 파일 및 디렉토리 관리",
+        "filename": "u-25.md"
+      },
+      {
+        "code": "U-26",
+        "title": "/dev에 존재하지 않는 device 파일 점검",
+        "korean_category": "UNIX > 2. 파일 및 디렉토리 관리",
+        "filename": "u-26.md"
+      },
+      {
+        "code": "U-27",
+        "title": "$HOME/.rhosts, hosts.equiv 사용 금지",
+        "korean_category": "UNIX > 2. 파일 및 디렉토리 관리",
+        "filename": "u-27.md"
+      },
+      {
+        "code": "U-28",
+        "title": "접속 IP 및 포트 제한",
+        "korean_category": "UNIX > 2. 파일 및 디렉토리 관리",
+        "filename": "u-28.md"
+      },
+      {
+        "code": "U-29",
+        "title": "hosts.lpd 파일 소유자 및 권한 설정",
+        "korean_category": "UNIX > 2. 파일 및 디렉토리 관리",
+        "filename": "u-29.md"
+      },
+      {
+        "code": "U-30",
+        "title": "UMASK 설정 관리",
+        "korean_category": "UNIX > 2. 파일 및 디렉토리 관리",
+        "filename": "u-30.md"
+      },
+      {
+        "code": "U-31",
+        "title": "홈디렉토리 소유자 및 권한 설정",
+        "korean_category": "UNIX > 2. 파일 및 디렉토리 관리",
+        "filename": "u-31.md"
+      },
+      {
+        "code": "U-32",
+        "title": "홈 디렉토리로 지정한 디렉토리의 존재 관리",
+        "korean_category": "UNIX > 2. 파일 및 디렉토리 관리",
+        "filename": "u-32.md"
+      },
+      {
+        "code": "U-33",
+        "title": "숨겨진 파일 및 디렉토리 검색 및 제거",
+        "korean_category": "UNIX > 2. 파일 및 디렉토리 관리",
+        "filename": "u-33.md"
+      }
+    ],
+    "3_service_management": [
+      {
+        "code": "U-34",
+        "title": "Finger 서비스 비활성화",
+        "korean_category": "UNIX > 3. 서비스 관리",
+        "filename": "u-34.md"
+      },
+      {
+        "code": "U-35",
+        "title": "공유 서비스에 대한 익명 접근 제한 설정",
+        "korean_category": "UNIX > 3. 서비스 관리",
+        "filename": "u-35.md"
+      },
+      {
+        "code": "U-36",
+        "title": "r 계열 서비스 비활성화",
+        "korean_category": "UNIX > 3. 서비스 관리",
+        "filename": "u-36.md"
+      },
+      {
+        "code": "U-37",
+        "title": "crontab 설정파일 권한 설정 미흡",
+        "korean_category": "UNIX > 3. 서비스 관리",
+        "filename": "u-37.md"
+      },
+      {
+        "code": "U-38",
+        "title": "DoS 공격에 취약한 서비스 비활성화",
+        "korean_category": "UNIX > 3. 서비스 관리",
+        "filename": "u-38.md"
+      },
+      {
+        "code": "U-39",
+        "title": "불필요한 NFS 서비스 비활성화",
+        "korean_category": "UNIX > 3. 서비스 관리",
+        "filename": "u-39.md"
+      },
+      {
+        "code": "U-40",
+        "title": "NFS 접근 통제",
+        "korean_category": "UNIX > 3. 서비스 관리",
+        "filename": "u-40.md"
+      },
+      {
+        "code": "U-41",
+        "title": "불필요한 automountd 제거",
+        "korean_category": "UNIX > 3. 서비스 관리",
+        "filename": "u-41.md"
+      },
+      {
+        "code": "U-42",
+        "title": "불필요한 RPC 서비스 비활성화",
+        "korean_category": "UNIX > 3. 서비스 관리",
+        "filename": "u-42.md"
+      },
+      {
+        "code": "U-43",
+        "title": "NIS, NIS+ 점검",
+        "korean_category": "UNIX > 3. 서비스 관리",
+        "filename": "u-43.md"
+      },
+      {
+        "code": "U-44",
+        "title": "tftp, talk 서비스 비활성화",
+        "korean_category": "UNIX > 3. 서비스 관리",
+        "filename": "u-44.md"
+      },
+      {
+        "code": "U-45",
+        "title": "메일 서비스 버전 점검",
+        "korean_category": "UNIX > 3. 서비스 관리",
+        "filename": "u-45.md"
+      },
+      {
+        "code": "U-46",
+        "title": "일반 사용자의 메일 서비스 실행 방지",
+        "korean_category": "UNIX > 3. 서비스 관리",
+        "filename": "u-46.md"
+      },
+      {
+        "code": "U-47",
+        "title": "스팸 메일 릴레이 제한",
+        "korean_category": "UNIX > 3. 서비스 관리",
+        "filename": "u-47.md"
+      },
+      {
+        "code": "U-48",
+        "title": "expn, vrfy 명령어 제한",
+        "korean_category": "UNIX > 3. 서비스 관리",
+        "filename": "u-48.md"
+      },
+      {
+        "code": "U-49",
+        "title": "DNS 보안 버전 패치",
+        "korean_category": "UNIX > 3. 서비스 관리",
+        "filename": "u-49.md"
+      },
+      {
+        "code": "U-50",
+        "title": "DNS ZoneTransfer 설정",
+        "korean_category": "UNIX > 3. 서비스 관리",
+        "filename": "u-50.md"
+      },
+      {
+        "code": "U-51",
+        "title": "DNS 서비스의 취약한 동적 업데이트 설정 금지",
+        "korean_category": "UNIX > 3. 서비스 관리",
+        "filename": "u-51.md"
+      },
+      {
+        "code": "U-52",
+        "title": "Telnet 서비스 비활성화",
+        "korean_category": "UNIX > 3. 서비스 관리",
+        "filename": "u-52.md"
+      },
+      {
+        "code": "U-53",
+        "title": "FTP 서비스 정보 노출 제한",
+        "korean_category": "UNIX > 3. 서비스 관리",
+        "filename": "u-53.md"
+      },
+      {
+        "code": "U-54",
+        "title": "암호화되지 않는 FTP 서비스 비활성화",
+        "korean_category": "UNIX > 3. 서비스 관리",
+        "filename": "u-54.md"
+      },
+      {
+        "code": "U-55",
+        "title": "FTP 계정 shell 제한",
+        "korean_category": "UNIX > 3. 서비스 관리",
+        "filename": "u-55.md"
+      },
+      {
+        "code": "U-56",
+        "title": "FTP 서비스 접근 제어 설정",
+        "korean_category": "UNIX > 3. 서비스 관리",
+        "filename": "u-56.md"
+      },
+      {
+        "code": "U-57",
+        "title": "Ftpusers 파일 설정",
+        "korean_category": "UNIX > 3. 서비스 관리",
+        "filename": "u-57.md"
+      },
+      {
+        "code": "U-58",
+        "title": "불필요한 SNMP 서비스 구동 점검",
+        "korean_category": "UNIX > 3. 서비스 관리",
+        "filename": "u-58.md"
+      },
+      {
+        "code": "U-59",
+        "title": "안전한 SNMP 버전 사용",
+        "korean_category": "UNIX > 3. 서비스 관리",
+        "filename": "u-59.md"
+      },
+      {
+        "code": "U-60",
+        "title": "SNMP Community String 복잡성 설정",
+        "korean_category": "UNIX > 3. 서비스 관리",
+        "filename": "u-60.md"
+      },
+      {
+        "code": "U-61",
+        "title": "SNMP Access Control 설정",
+        "korean_category": "UNIX > 3. 서비스 관리",
+        "filename": "u-61.md"
+      },
+      {
+        "code": "U-62",
+        "title": "로그인 시 경고 메시지 설정",
+        "korean_category": "UNIX > 3. 서비스 관리",
+        "filename": "u-62.md"
+      },
+      {
+        "code": "U-63",
+        "title": "sudo 명령어 접근 관리",
+        "korean_category": "UNIX > 3. 서비스 관리",
+        "filename": "u-63.md"
+      }
+    ],
+    "4_patch_management": [
+      {
+        "code": "U-64",
+        "title": "주기적 보안 패치 및 벤더 권고사항 적용",
+        "korean_category": "UNIX > 4. 패치 관리",
+        "filename": "u-64.md"
+      }
+    ],
+    "5_log_management": [
+      {
+        "code": "U-65",
+        "title": "NTP 및 시각 동기화 설정",
+        "korean_category": "UNIX > 5. 로그 관리",
+        "filename": "u-65.md"
+      },
+      {
+        "code": "U-66",
+        "title": "정책에 따른 시스템 로깅 설정",
+        "korean_category": "UNIX > 5. 로그 관리",
+        "filename": "u-66.md"
+      },
+      {
+        "code": "U-67",
+        "title": "로그 디렉터리 소유자 및 권한 설정",
+        "korean_category": "UNIX > 5. 로그 관리",
+        "filename": "u-67.md"
+      }
+    ]
+  }
+}
