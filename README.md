@@ -38,18 +38,35 @@ Solution Engineer로 고객(병원)쪽에 Ubuntu 서버를 설치할 때, 기본
 
 ## Quick Start
 
+### Git Clone으로 설치
+
+```bash
+# 1. 레포지토리 클론
+git clone https://github.com/bricoleur88/scare.git
+cd scare
+
+# 2. 실행 권한 부여
+chmod +x scare
+
+# 3. 보안 점검 (읽기 전용, 시스템 변경 없음)
+sudo ./scare scan
+
+# 4. 보안 조치 (시스템 설정 변경)
+sudo ./scare remediate
+
+# OS 계정명을 인자로 전달하는 것을 권장합니다 (예: 계정명이 ubuntu인 경우)
+sudo ./scare scan ubuntu
+sudo ./scare remediate ubuntu
+```
+
+### ZIP 파일로 설치
+
 ```bash
 # 1. 압축 해제 후 실행 권한 부여
 unzip scare.zip
 chmod +x scare
 
-# 2. 보안 점검 (읽기 전용, 시스템 변경 없음)
-sudo ./scare scan
-
-# 3. 보안 조치 (시스템 설정 변경)
-sudo ./scare remediate
-
-# OS 계정명을 인자로 전달하는 것을 권장합니다 (예: 계정명이 ubuntu인 경우)
+# 2. 이후 실행 방법은 위와 동일
 sudo ./scare scan ubuntu
 sudo ./scare remediate ubuntu
 ```
