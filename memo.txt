@@ -1,0 +1,13 @@
+기존에 설치된 Docker, NVIDIA Driver, NVIDIA Container Toolkit과 충돌하거나 문제를 일으킬 수 있는 주요 항목들은 다음과 같습니다.
+
+1. 방화벽 설정 (UOS-028: 접속 IP 및 포트 제한)
+ufw 활성화: remediate.sh가 ufw enable을 수행합니다. Docker는 iptables를 직접 조작하여 네트워크 브리지와 NAT를 관리하는데, ufw가 활성화되면 Docker의 내부 통신이나 포트 포워딩이 차단될 수 있습니다.
+TCP Wrappers: /etc/hosts.deny를 ALL: ALL로 설정하므로, hosts.allow에 명시되지 않은 서비스나 로컬 통신이 영향을 받을 수 있습니다.
+2. 패키지 업데이트 및 NVIDIA CDI 서비스 (UOS-049 관련 메모)
+remediate 과정에서 apt install 또는 upgrade가 대량으로 발생합니다. 이때 NVIDIA Container Toolkit이 설치되어 있다면 nvidia-cdi-refresh.service가 실행되는데, 커널 버전이나 드라이버 상태에 따라 이 서비스가 실패하면서 apt 트랜잭션 도중 경고나 에러를 발생시킬 수 있습니다.
+3. 디스플레이 서버와 NVIDIA 드라이버 (README 내용)
+Ubuntu 24.04는 Wayland를 기본으로 사용합니다. 보안 설정 적용 후 NVIDIA 드라이버와의 호환성 문제로 로그인 화면이 나타나지 않거나 검은 화면이 뜨는 이슈가 발생할 수 있습니다. (이 경우 /etc/gdm3/custom.conf에서 WaylandEnable=false 설정을 권장하고 있습니다.)
+4. 권한 및 그룹 설정 (UOS-024, UOS-063)
+일부 규칙이 sudoers 파일이나 홈 디렉토리 내의 설정 파일(.bashrc 등) 권한을 초기화할 수 있습니다. Docker 사용을 위해 추가했던 특정 그룹 권한이나 환경 변수 설정이 덮어씌워질 가능성이 있으므로 조치 후 재확인이 필요합니다.
+권장 사항
+SCARE 프로젝트의 README.md에서도 언급하듯이, Docker 및 NVIDIA 관련 패키지를 설치하기 전에 SCARE의 remediate를 먼저 완료하는 것이 가장 안전합니다. 이미 설치된 환경이라면 조치 후 nvidia-smi 동작 여부와 Docker 컨테이너의 네트워크 통신 상태를 반드시 점검하시기 바랍니다.
