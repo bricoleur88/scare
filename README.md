@@ -179,7 +179,7 @@ scare
 
 ### 권장하는 실행 순서
 - 이미 서비스가 다수 운용중인 환경이라면 remediate 에는 주의하여야 합니다.
-- 가급적 새로 배포되는 환경에서 Ubuntu 설치 후 scan - remediate로 기본적인 조치를 하고, 서비스를 설치하여 scan 을 통해 취약점을 조치해나가는 방향을 권장합니다. 
+- 가급적 새로 배포되는 환경에서 Ubuntu 설치 후 scan - remediate로 기본적인 조치를 하고, 서비스를 설치하여 scan 을 통해 취약점을 조치해나가면서 scan을 반복하여 항목을 clear 해나가는 방향을 권장합니다. 
 - docker 환경과 nvidia driver 설치 환경에서만 테스트가 되어있어 그 외의 환경에서는 remediate 는 사용상 주의가 필요합니다.  
 
 ### NVIDIA / Docker 환경
@@ -192,6 +192,7 @@ scare
 ### SSH 접속
 
 - `remediate` 실행 시 SSH 서비스가 재시작되므로 **SSH 세션이 끊어질 수 있습니다.**
+- 따라서 `remediate` 는 SSH와 같은 원격 세션을 통한 사용을 권장하지 않습니다.
 - 조치 후 SSH 접속이 되지 않으면 재부팅 후 다시 시도하세요.
 - SSH key가 변경될 수 있으므로 접속 PC에서 `ssh-keygen -R [ip]` 실행 후 재시도하세요.
 
