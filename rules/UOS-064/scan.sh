@@ -23,6 +23,16 @@ _check_ubuntu_patch_policy() {
         warn "unattended-upgrades service is not enabled"
     fi
 
+    # GPU/컨테이너 장비: 자동 업데이트 제외 설정 여부
+    if has_nvidia_driver || has_docker_engine; then
+        if apt-config dump 2>/dev/null | grep -q '^Unattended-Upgrade::Package-Blacklist:: "\(nvidia-\|docker\)'; then
+            ok "GPU driver / container runtime are excluded from unattended upgrades"
+            manual "excluded packages (kernel, GPU driver, docker) must be patched manually in a maintenance window"
+        else
+            warn "GPU driver / container runtime may be upgraded automatically (no Package-Blacklist). see UOS-064 remediate"
+        fi
+    fi
+
     warn "run apt update && apt upgrade regularly per policy"
 }
 

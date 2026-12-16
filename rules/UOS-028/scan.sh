@@ -17,6 +17,23 @@ port_should_be_open() {
     fi
 }
 
+# docker 가 -p 로 공개한 포트는 ufw(ufw-user-input)를 거치지 않으므로 위 결과에 나타나지 않는다.
+# 모든 인터페이스(0.0.0.0, [::])로 공개된 컨테이너 포트를 따로 보여 준다.
+_check_docker_published_ports() {
+    command -v docker >/dev/null 2>&1 || return 0
+    docker info >/dev/null 2>&1 || return 0
+
+    local published
+    published=$(docker ps --format '{{.Names}}\t{{.Ports}}' 2>/dev/null | grep -E '0\.0\.0\.0:|\[::\]:')
+
+    if [ -z "$published" ]; then
+        ok "no docker container port is published on all interfaces"
+    else
+        manual "docker published ports bypass ufw and are reachable from outside. bind to 127.0.0.1 or restrict in the DOCKER-USER chain:"
+        printf '%s\n' "$published"
+    fi
+}
+
 common() {
     file_should_contain /etc/hosts.deny "^ALL:\s+ALL"
     # sshd 허용 대역은 사이트마다 다르므로(ALL 또는 특정 IP 대역) 항목 존재 여부만 확인한다
@@ -60,7 +77,7 @@ ubuntu2004() {
         ok "no more open port"
     else
         not_ok "more open port:"
-        printf "${MATCH_RESULT}\n"
+        printf '%s\n' "${MATCH_RESULT}"
     fi
 }
 
@@ -98,8 +115,10 @@ ubuntu2404() {
     else
         #not_ok "more open port:"
         manual "more open port:"
-        printf "${MATCH_RESULT}\n"
+        printf '%s\n' "${MATCH_RESULT}"
     fi
+
+    _check_docker_published_ports
 }
 
 run
