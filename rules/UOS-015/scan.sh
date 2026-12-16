@@ -3,21 +3,21 @@
 source ../utils
 
 common() {
-    NOUSER_FILE_LIST=$(sudo find / -path /sys -prune -o -path /run -prune -o -path /proc -prune -o -nouser -print)
-    NOGROUP_FILE_LIST=$(sudo find / -path /sys -prune -o -path /run -prune -o -path /proc -prune -o -nogroup -print)
+    NOUSER_FILE_LIST=$(find_orphan_files -nouser)
+    NOGROUP_FILE_LIST=$(find_orphan_files -nogroup)
 
     if [ -z "${NOUSER_FILE_LIST}" ];then
         ok "no user file not found"
     else
         warn "no user file list"
-        printf "${NOUSER_FILE_LIST}\n"
+        printf '%s\n' "${NOUSER_FILE_LIST}"
     fi
 
     if [ -z "${NOGROUP_FILE_LIST}" ];then
         ok "no group file not found"
     else
         warn "no group file list"
-        printf "${NOGROUP_FILE_LIST}\n"
+        printf '%s\n' "${NOGROUP_FILE_LIST}"
     fi
 }
 

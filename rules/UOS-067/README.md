@@ -29,3 +29,12 @@ auth.log      owner root 또는 syslog, mode ≤ 0640
 wtmp/lastlog	root:utmp, mode ≤ 0664
 btmp	        root:utmp, mode ≤ 0660
 
+
+
+## v1.0.1 변경
+
+remediate 가 더 이상 모든 로그 파일을 `root` + `644` 로 강제하지 않습니다.
+
+- 644 를 초과하는 권한 비트만 제거합니다. (`btmp` 660, journal 640 처럼 더 엄격한 파일은 그대로 둡니다)
+- 소유자는 자동으로 바꾸지 않습니다. `root`/`syslog` 가 아닌 소유자의 로그는 목록만 출력합니다.
+- 따라서 remediate 결과와 위 scan 기준이 일치합니다.

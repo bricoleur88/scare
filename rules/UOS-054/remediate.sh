@@ -15,7 +15,6 @@ _disable_ftp_service() {
 ubuntu2004() {
     _disable_ftp_service
     apt purge -y vsftpd proftpd proftpd-basic pure-ftpd
-    apt autoremove -y
 }
 
 ubuntu2404() {

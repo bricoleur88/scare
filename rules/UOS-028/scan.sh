@@ -19,7 +19,8 @@ port_should_be_open() {
 
 common() {
     file_should_contain /etc/hosts.deny "^ALL:\s+ALL"
-    file_should_contain /etc/hosts.allow "^sshd:\s+ALL$"
+    # sshd 허용 대역은 사이트마다 다르므로(ALL 또는 특정 IP 대역) 항목 존재 여부만 확인한다
+    file_should_contain /etc/hosts.allow "^sshd:"
 }
 
 
