@@ -2,20 +2,32 @@
 
 source ../utils
 
+LOGIN_NOT_REQUIRED_USER_LIST='daemon bin sys adm listen nobody nobody4 noaccess diag operator games gopher'
+
+_is_nologin_shell() {
+    case "$1" in
+        /usr/sbin/nologin|/sbin/nologin|/bin/false|/usr/bin/false) return 0 ;;
+    esac
+    return 1
+}
 
 common() {
-    LOGIN_NOT_REQUIRED_USER_LIST='daemon bin sys adm listen nobody nobody4 noaccess diag listen operator games gopher'
-    for USER_NAME in $LOGIN_NOT_REQUIRED_USER_LIST
+    local user shell changed=0
+    for user in $LOGIN_NOT_REQUIRED_USER_LIST
     do
-        USER_SHELL=$(egrep -w ^$USER_NAME /etc/passwd | cut -d: -f7)
-
         # if user not found, it's ok
-        [ -z $USER_SHELL ] && continue
+        getent passwd "$user" >/dev/null 2>&1 || continue
+        shell=$(getent passwd "$user" | cut -d: -f7)
 
-        if [ $USER_SHELL != '/usr/sbin/nologin' -o $USER_SHELL != '/bin/false' ];then
-            manual "$USER_NAME shell is $USER_SHELL. it should be nologin shell"
+        if ! _is_nologin_shell "$shell"; then
+            usermod -s /usr/sbin/nologin "$user" \
+                && ok "$user shell: $shell -> /usr/sbin/nologin" \
+                || not_ok "$user: failed to change shell ($shell)"
+            changed=1
         fi
     done
+
+    [ $changed -eq 0 ] && ok "all accounts that do not need login already have a nologin shell"
 }
 
 

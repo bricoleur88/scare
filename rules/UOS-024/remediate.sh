@@ -5,70 +5,51 @@ source ../utils
 TARGET_USER="${UOS_TARGET_USER:-${SUDO_USER:-root}}"
 TARGET_HOME="$(getent passwd "$TARGET_USER" | cut -d: -f6)"
 
+ENV_FILES=".profile .bashrc .bash_profile .bash_login .bash_logout .bash_history .kshrc .cshrc .login .exrc .netrc"
+
+# 그룹/기타 쓰기 권한만 제거하고, 소유자가 root 도 해당 계정도 아닐 때만 소유자를 바꾼다.
+# 권한 비트를 더하지 않는다. (이전 버전은 600 인 .bash_history 등을 644 로 바꿔
+# 다른 사용자가 읽을 수 있게 만들었다)
+_fix_env_file() {
+    local file="$1" account="$2" owner mode
+
+    [ -e "$file" ] || return 0
+
+    owner=$(stat -c%U "$file")
+    if [ "$owner" != "root" ] && [ "$owner" != "$account" ]; then
+        chown "$account" "$file" && ok "fixed owner: $file $owner -> $account"
+    fi
+
+    mode=$(stat -c%a "$file")
+    if (( 8#$mode & 8#022 )); then
+        chmod go-w "$file" && ok "fixed mode: $file $mode -> $(stat -c%a "$file")"
+    fi
+}
+
 common() {
-    file_should_be_owned_by /etc/profile root
-    file_should_be_mode /etc/profile 644
+    _fix_env_file /etc/profile root
 
-    for ROOT_FILE in /root/.bashrc /root/.bash_history
-    do
-        chown root:root "$ROOT_FILE"
-        chmod 600 "$ROOT_FILE"
+    local f
+    for f in $ENV_FILES; do
+        _fix_env_file "/root/$f" root
     done
 
-    for TARGET_FILE in "$TARGET_HOME/.bash_history" "$TARGET_HOME/.bash_logout" "$TARGET_HOME/.bashrc"
-    do
-        chown "$TARGET_USER:$TARGET_USER" "$TARGET_FILE"
-        chmod 600 "$TARGET_FILE"
-    done
+    if [ "$TARGET_USER" != "root" ]; then
+        for f in $ENV_FILES; do
+            _fix_env_file "$TARGET_HOME/$f" "$TARGET_USER"
+        done
+    fi
+
+    ok "environment files checked (group/other write permission removed where present)"
 }
 
 
 ubuntu2004() {
     common
-
-    chown root:root /root/.profile
-    chmod 600 /root/.profile
-
-    chown "$TARGET_USER:$TARGET_USER" "$TARGET_HOME/.profile"
-    chmod 600 "$TARGET_HOME/.profile"
 }
 
-# re-design for Ubuntu 24.04
 ubuntu2404() {
-    chown root:root /root/.profile
-    sudo chmod 600 /root/.profile
-
-    CURRENT_MODE=$(stat -c%a /etc/profile)
-
-    if [ "$CURRENT_OWNER" != "root" ]; then
-        chown root:root /etc/profile
-        ok "fixed owner: /etc/profile -> root"
-    else
-        ok "owner ok: /etc/profile root"
-    fi
-
-    if [ "$CURRENT_MODE" -ne 644 ]; then
-        chmod 644 /etc/profile
-        ok "fixed mode: /etc/profile -> 644"
-    else
-        ok "mode ok: /etc/profile 644"
-    fi
-
-    for ROOT_FILE in "/root/.bashrc" "/root/.bash_history"
-    do
-        chown root:root "$ROOT_FILE"
-        ok "fixed owner: $ROOT_FILE -> root"
-        sudo chmod 600 "$ROOT_FILE"
-        ok "fixed mode: $ROOT_FILE -> 600"
-    done
-
-    for TARGET_FILE in "$TARGET_HOME/.bash_history" "$TARGET_HOME/.bash_logout" "$TARGET_HOME/.bashrc"
-    do
-        chown "$TARGET_USER:$TARGET_USER" "$TARGET_FILE"
-        ok "fixed owner: $TARGET_FILE -> $TARGET_USER"
-        chmod 644 "$TARGET_FILE"
-        ok "fixed mode: $TARGET_FILE -> 644"
-    done
+    ubuntu2004
 }
 
 run
