@@ -71,6 +71,23 @@ sudo ./scare scan ubuntu
 sudo ./scare remediate ubuntu
 ```
 
+### 실행 옵션
+
+| 환경변수 | 설명 |
+|----------|------|
+| `SCARE_SKIP` | 건너뛸 항목. 공백 또는 쉼표로 구분하며 `UOS-028`, `U-28` 형식 모두 사용 가능 |
+| `SCARE_UFW_DOCKER=0` | U-28에서 Docker bridge 네트워크 대역을 ufw에 허용하지 않음 |
+| `SCARE_NO_HOLD=1` | remediate 중 GPU 드라이버·커널·컨테이너 런타임 패키지를 hold하지 않음 |
+
+```bash
+# 방화벽(U-28)과 자동 패치(U-64) 항목을 제외하고 조치
+sudo SCARE_SKIP="U-28 U-64" ./scare remediate ubuntu
+```
+
+- 프로파일 파일(`profiles/kisa2026`)에서 줄 앞에 `#`을 붙여도 해당 항목을 건너뜁니다.
+- `remediate`는 시작할 때 변경 대상 설정 파일을 `/var/backups/scare/<날짜_시각>/`에 백업합니다.
+- NVIDIA 드라이버 또는 Docker가 감지되면 `remediate` 동안 관련 패키지를 hold하고, 종료 시 조치 전후 상태(드라이버 버전, Docker, 커널 패키지)를 비교해 알려 줍니다.
+
 ## Controls
 
 `kisa2026` 프로파일에 포함된 67개 보안 점검 항목입니다.

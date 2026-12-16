@@ -271,13 +271,10 @@ var_should_not_contain() {
 }
 
 prepare_faillock() {
-  set -euo pipefail
-
   # 사용법: prepare_faillock <DENY> <UNLOCK_TIME>
   local DENY="${1:-}"
   local UNLOCK_TIME="${2:-}"
 
-  # ---- helpers ----
   _pf_log()  { echo "[prepare_faillock] $*"; }
   _pf_err()  { echo "[prepare_faillock][ERROR] $*" >&2; }
 
@@ -310,10 +307,9 @@ prepare_faillock() {
   local SILENT="${FAILLOCK_SILENT:-1}"                  # 1=enable, 0=disable
 
   local PAMCFG_DIR="/usr/share/pam-configs"
-  local PAMCFG_FILE="${PAMCFG_DIR}/faillock"
   local FAILLOCK_CONF="/etc/security/faillock.conf"
 
-  # ---- 1) /etc/security/faillock.conf 작성 (deny/unlock_time은 여기서만 설정) ----
+  # ---- 1) /etc/security/faillock.conf 작성 (모든 옵션은 여기서만 설정) ----
   _pf_log "Writing $FAILLOCK_CONF (deny=$DENY, unlock_time=$UNLOCK_TIME, fail_interval=$FAIL_INTERVAL)"
   {
     echo "# Managed by prepare_faillock()"
@@ -326,38 +322,37 @@ prepare_faillock() {
   chmod 0644 "$FAILLOCK_CONF"
 
   # ---- 2) pam-auth-update profile 생성/갱신 ----
-  # 여기서는 deny/unlock_time을 박지 않고 faillock.conf가 적용되도록 함
-  # (필요하면 audit/silent 정도만 pam 라인에 유지)
-  local opt_preauth="preauth"
-  local opt_authfail="authfail"
-  if [[ "$AUDIT" == "1" ]]; then
-    opt_preauth+=" audit"
-    opt_authfail+=" audit"
-  fi
-  if [[ "$SILENT" == "1" ]]; then
-    opt_preauth+=" silent"
-  fi
-
-  _pf_log "Ensuring pam-auth-update profile: $PAMCFG_FILE"
-  cat > "$PAMCFG_FILE" <<EOF
-Name: Faillock authentication failure lockout
+  # pam-auth-update 는 Primary 블록을 Priority 내림차순으로 배치하고,
+  # pam_unix(Priority 256)가 성공하면 그 아래 Primary 모듈을 건너뛴다.
+  # 따라서 잠금 여부를 확인하는 preauth 는 pam_unix 보다 "위"(Priority 1024)에,
+  # 실패를 기록하는 authfail 은 pam_unix 보다 "아래"(Priority 0)에 두어야 한다.
+  # (하나의 프로파일에 함께 두면 둘 다 pam_unix 아래에 놓여, 잠긴 계정도
+  #  올바른 비밀번호로는 로그인되어 잠금이 강제되지 않는다)
+  _pf_log "Ensuring pam-auth-update profiles: $PAMCFG_DIR/faillock, $PAMCFG_DIR/faillock_notify"
+  cat > "$PAMCFG_DIR/faillock" <<PAMEOF
+Name: Enforce failed login attempt counter (pam_faillock authfail)
 Default: yes
 Priority: 0
 Auth-Type: Primary
 Auth:
-    required pam_faillock.so ${opt_preauth}
-    [default=die] pam_faillock.so ${opt_authfail}
+	[default=die] pam_faillock.so authfail
+PAMEOF
+  cat > "$PAMCFG_DIR/faillock_notify" <<PAMEOF
+Name: Deny locked accounts and reset counter on success (pam_faillock preauth)
+Default: yes
+Priority: 1024
+Auth-Type: Primary
+Auth:
+	requisite pam_faillock.so preauth
 Account-Type: Primary
 Account:
-    required pam_faillock.so
-EOF
-  chmod 0644 "$PAMCFG_FILE"
+	required pam_faillock.so
+PAMEOF
+  chmod 0644 "$PAMCFG_DIR/faillock" "$PAMCFG_DIR/faillock_notify"
 
   # ---- 3) 적용 ----
-  _pf_log "Applying pam-auth-update profiles (--force)"
-  #pam-auth-update --force는 인터랙티브하게 묻는 경우가 있어서, DEBIAN_FRONTEND=noninteractive로 강제 응답 처리
-  DEBIAN_FRONTEND=noninteractive pam-auth-update --force
-  
+  _pf_log "Applying pam-auth-update profiles"
+  DEBIAN_FRONTEND=noninteractive pam-auth-update --package --enable faillock faillock_notify
 }
 
 # password 정책 관련 login.defs 설정
@@ -675,6 +670,84 @@ package_remove_if_installed() {
         ok "$FUNCNAME : $pkg not installed (skip)"
         return 0
     fi
+}
+
+# inetd 계열 슈퍼 데몬 패키지 (Ubuntu 에는 "inetd" 라는 이름의 패키지가 없다)
+INETD_PACKAGES="openbsd-inetd inetutils-inetd xinetd rlinetd"
+
+# 여러 패키지가 설치되어 있지 않은지 점검
+packages_should_not_be_installed() {
+    local pkg
+    for pkg in "$@"; do
+        if is_pkg_installed "$pkg"; then
+            not_ok "package_should_not_be_installed : $pkg"
+        else
+            ok "package_should_not_be_installed : $pkg"
+        fi
+    done
+}
+
+# 여러 패키지를 설치된 것만 골라 제거 (없는 패키지명이 섞여 있어도 나머지는 처리)
+packages_remove_if_installed() {
+    local pkg fail=0
+    for pkg in "$@"; do
+        package_remove_if_installed "$pkg" || fail=1
+    done
+    return $fail
+}
+
+# BIND 설정 파일 위치
+bind_find_options_cfg() {
+    if [ -f /etc/bind/named.conf.options ]; then
+        echo /etc/bind/named.conf.options
+    elif [ -f /etc/named.conf ]; then
+        echo /etc/named.conf
+    fi
+}
+
+# BIND options { } 블록에 "<directive> { none; };" 기본값을 설정한다. (UOS-050, UOS-051)
+#   - "<directive> { any; }" 는 none 으로 변경
+#   - 이미 특정 대상으로 제한되어 있으면 변경하지 않음 (정상적인 secondary 전송 등 유지)
+#   - 지시자가 없으면 options { 바로 아래에 추가
+#   - named-checkconf 검증에 실패하면 원래 파일로 되돌림
+bind_restrict_option() {
+    local directive="$1" cfg backup
+    cfg=$(bind_find_options_cfg)
+
+    if [ -z "$cfg" ]; then
+        ok "DNS config not found (service unused, N/A)"
+        return 0
+    fi
+
+    # 검증 실패 시 되돌리기 위한 임시 사본 (영구 백업은 scare 실행기가 /var/backups/scare 에 보관)
+    backup=$(mktemp) || return 1
+    cp -a "$cfg" "$backup" || return 1
+
+    if grep -Eq "^[[:space:]]*${directive}[[:space:]]*\{[[:space:]]*any[[:space:]]*;[[:space:]]*\}" "$cfg"; then
+        sed -i -E "s/^([[:space:]]*)${directive}[[:space:]]*\{[[:space:]]*any[[:space:]]*;[[:space:]]*\}[[:space:]]*;/\1${directive} { none; };/" "$cfg"
+        ok "$cfg : changed ${directive} { any; } -> { none; }"
+    elif grep -Eq "^[[:space:]]*${directive}[[:space:]]*\{" "$cfg"; then
+        ok "$cfg : ${directive} already restricted (no change)"
+        rm -f "$backup"
+        return 0
+    elif grep -Eq '^[[:space:]]*options[[:space:]]*\{' "$cfg"; then
+        sed -i -E "0,/^[[:space:]]*options[[:space:]]*\{/s//&\n\t${directive} { none; };/" "$cfg"
+        ok "$cfg : added ${directive} { none; } to options block"
+    else
+        rm -f "$backup"
+        manual "$cfg : options block not found. add '${directive} { none; };' manually"
+        return 0
+    fi
+
+    if command -v named-checkconf >/dev/null 2>&1 && ! named-checkconf >/dev/null 2>&1; then
+        cp -a "$backup" "$cfg"
+        rm -f "$backup"
+        not_ok "named-checkconf failed. restored $cfg"
+        return 1
+    fi
+    rm -f "$backup"
+
+    systemctl try-restart named 2>/dev/null || systemctl try-restart bind9 2>/dev/null || true
 }
 
 # 소유자/그룹이 없는 파일 탐색 (UOS-015)

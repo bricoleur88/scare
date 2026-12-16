@@ -4,7 +4,7 @@ source ../utils
 
 
 ubuntu2004() {
-    apt remove -y inetd xinetd
+    packages_remove_if_installed $INETD_PACKAGES tftpd tftpd-hpa atftpd talkd inetutils-talkd
 }
 
 ubuntu2404() {

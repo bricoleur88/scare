@@ -82,16 +82,156 @@ echo "Start $MODE for profile: $PROFILE"
 
 
 WORK_DIR=$(pwd)
-while read LINE
+
+# ---------------------------------------------------------------------------
+# 규칙 건너뛰기
+#   SCARE_SKIP="UOS-028 U-49" sudo -E ./scare remediate   (공백 또는 쉼표 구분)
+#   또는 프로파일 파일에서 해당 줄을 '#' 으로 주석 처리
+# ---------------------------------------------------------------------------
+SKIP_LIST=" $(echo "${SCARE_SKIP:-}" | tr ',' ' ' | tr '[:lower:]' '[:upper:]') "
+
+is_skipped() {
+    case "$SKIP_LIST" in
+        *" $1 "*|*" $2 "*) return 0 ;;
+    esac
+    return 1
+}
+
+# ---------------------------------------------------------------------------
+# remediate 전 설정 파일 백업 : /var/backups/scare/<날짜_시각>/ (경로 구조 유지)
+# ---------------------------------------------------------------------------
+BACKUP_TARGETS="
+/etc/ssh/sshd_config /etc/ssh/sshd_config.d
+/etc/pam.d /etc/security /etc/login.defs
+/etc/sudoers /etc/sudoers.d
+/etc/passwd /etc/group
+/etc/hosts /etc/hosts.allow /etc/hosts.deny
+/etc/profile /etc/profile.d
+/etc/crontab /etc/cron.allow /etc/cron.deny
+/etc/rsyslog.conf /etc/rsyslog.d
+/etc/issue /etc/issue.net /etc/motd
+/etc/ufw /etc/apt/apt.conf.d
+/etc/bind /etc/snmp /etc/postfix/main.cf /etc/mail/sendmail.cf
+/etc/vsftpd.conf /etc/exports /etc/chrony
+/usr/share/pam-configs
+"
+
+backup_configs() {
+    local dir="/var/backups/scare/$(date +%F_%H%M%S)" t
+    mkdir -p "$dir" && chmod 700 /var/backups/scare "$dir" || return 1
+    for t in $BACKUP_TARGETS; do
+        [ -e "$t" ] && cp -a --parents "$t" "$dir" 2>/dev/null
+    done
+    echo "Config backup: $dir"
+}
+
+# ---------------------------------------------------------------------------
+# Docker / NVIDIA 보호
+#   - remediate 동안 GPU 드라이버, 커널, 컨테이너 런타임 패키지를 hold 하여
+#     apt 작업 중 버전이 바뀌지 않게 한다. (종료 시 이번 실행에서 hold 한 것만 해제)
+#   - remediate 전후 상태를 비교하여 달라지면 경고한다.
+#   SCARE_NO_HOLD=1 로 hold 를 끌 수 있다.
+# ---------------------------------------------------------------------------
+HELD_BY_SCARE=""
+
+has_nvidia() { command -v nvidia-smi >/dev/null 2>&1 || dpkg -l 'nvidia-driver-*' 2>/dev/null | grep -q '^ii'; }
+has_docker() { command -v docker >/dev/null 2>&1; }
+
+hold_sensitive_packages() {
+    [ "${SCARE_NO_HOLD:-0}" == "1" ] && return 0
+
+    local patterns=""
+    has_nvidia && patterns="$patterns nvidia-* libnvidia-* linux-image-* linux-headers-* linux-modules-*"
+    has_docker && patterns="$patterns docker-ce docker-ce-cli docker.io containerd.io containerd nvidia-container-toolkit*"
+    [ -z "$patterns" ] && return 0
+
+    local installed already
+    installed=$(dpkg-query -W -f='${db:Status-Status} ${Package}\n' $patterns 2>/dev/null | awk '$1=="installed"{print $2}' | sort -u)
+    already=$(apt-mark showhold 2>/dev/null)
+
+    local pkg
+    for pkg in $installed; do
+        echo "$already" | grep -qx "$pkg" && continue
+        apt-mark hold "$pkg" >/dev/null 2>&1 && HELD_BY_SCARE="$HELD_BY_SCARE $pkg"
+    done
+
+    if [ -n "$HELD_BY_SCARE" ]; then
+        echo "Held $(echo $HELD_BY_SCARE | wc -w | tr -d ' ') GPU/kernel/container packages during remediate"
+    fi
+}
+
+unhold_sensitive_packages() {
+    [ -z "$HELD_BY_SCARE" ] && return 0
+    apt-mark unhold $HELD_BY_SCARE >/dev/null 2>&1
+    HELD_BY_SCARE=""
+}
+
+runtime_state() {
+    if has_nvidia; then
+        echo "nvidia_driver=$(nvidia-smi --query-gpu=driver_version --format=csv,noheader 2>/dev/null | head -1 || true)"
+        echo "nvidia_packages=$(dpkg-query -W -f='${Package}=${Version} ' 'nvidia-driver-*' 'nvidia-container-toolkit' 2>/dev/null)"
+    fi
+    if has_docker; then
+        echo "docker_server=$(docker info --format '{{.ServerVersion}}' 2>/dev/null || true)"
+        echo "docker_running_containers=$(docker ps -q 2>/dev/null | wc -l | tr -d ' ')"
+    fi
+    echo "kernel_packages=$(dpkg-query -W -f='${db:Status-Status} ${Package}\n' 'linux-image-*' 2>/dev/null | awk '$1=="installed"{print $2}' | sort | tr '\n' ' ')"
+}
+
+STATE_BEFORE=""
+
+preflight() {
+    backup_configs
+    if has_nvidia || has_docker; then
+        echo "Detected:$(has_nvidia && echo ' NVIDIA')$(has_docker && echo ' Docker')"
+        hold_sensitive_packages
+    fi
+    STATE_BEFORE=$(runtime_state)
+    echo "--------------------------------------------"
+}
+
+postflight() {
+    unhold_sensitive_packages
+
+    local after
+    after=$(runtime_state)
+    echo "--------------------------------------------"
+    if [ "$STATE_BEFORE" == "$after" ]; then
+        echo -e "${LIGHTGREEN}Runtime check${NOCOLOR}: GPU driver / Docker / kernel packages unchanged"
+    else
+        echo -e "${LIGHTRED}Runtime check${NOCOLOR}: state changed during remediate. verify nvidia-smi and docker before reboot"
+        diff <(echo "$STATE_BEFORE") <(echo "$after") | grep '^[<>]'
+    fi
+}
+
+if [ "$MODE" == "remediate" ]; then
+    # 중간에 중단되어도 hold 를 남기지 않는다
+    trap unhold_sensitive_packages EXIT
+    preflight
+fi
+
+# 프로파일은 fd 3 으로 읽는다. (규칙 스크립트가 stdin 으로 프로파일을 읽어 가지 않도록)
+while read -r LINE <&3
 do
+    # 빈 줄, 주석(#) 건너뛰기
+    case "$LINE" in
+        ''|'#'*) continue ;;
+    esac
+
     LIS=$(echo $LINE | cut -d'|' -f1)
     PROFILE_RULE=$(echo $LINE | cut -d'|' -f2)
     PROFILE_RULE_TITLE=$(echo $LINE | cut -d'|' -f3)
 
-    cd rules/"$LIS"
     echo -e "${LIGHTCYAN}$PROFILE_RULE${NOCOLOR} : ${LIGHTBLUE}$PROFILE_RULE_TITLE${NOCOLOR}"
+
+    if is_skipped "$LIS" "$PROFILE_RULE"; then
+        echo -e "[${YELLOW} SKIP ${NOCOLOR}] skipped by SCARE_SKIP"
+        echo
+        continue
+    fi
+
+    cd rules/"$LIS"
     if [ -f $MODE.sh ];then
-        # 규칙 스크립트가 프로파일(stdin)을 읽어 가지 않도록 stdin 을 분리한다
         bash $MODE.sh </dev/null
     else
         echo "$MODE.sh not found. skip"
@@ -99,4 +239,8 @@ do
     echo
     cd $WORK_DIR
 
-done < profiles/$PROFILE
+done 3< profiles/$PROFILE
+
+if [ "$MODE" == "remediate" ]; then
+    postflight
+fi
