@@ -814,3 +814,31 @@ validate_pass_policy() {
     ok "OK: PASS policy is valid (MIN=1, MAX=90)"
     return 0
 }
+
+# ---- dpkg-statoverride ----
+# dpkg 가 알고 있는 파일 경로를 돌려준다. (/bin 이 /usr/bin 의 링크인 시스템에서
+# 패키지에 등록된 경로와 실제로 쓰는 경로가 다를 수 있다) 패키지에 없는 파일이면 빈 값.
+dpkg_known_path() {
+    local f="$1" c
+    for c in "$f" "/usr$f" "${f#/usr}"; do
+        [ -n "$c" ] || continue
+        if dpkg -S "$c" >/dev/null 2>&1; then
+            echo "$c"
+            return 0
+        fi
+    done
+    return 1
+}
+
+# 파일의 현재 소유자/그룹/권한을 dpkg-statoverride 에 등록한다.
+# 등록해 두면 패키지가 업데이트되어도 권한이 원래대로 돌아가지 않는다.
+statoverride_keep_current() {
+    local f="$1" path
+    [ -e "$f" ] || return 0
+    command -v dpkg-statoverride >/dev/null 2>&1 || return 0
+
+    path=$(dpkg_known_path "$f") || return 0
+
+    dpkg-statoverride --list "$path" >/dev/null 2>&1 && dpkg-statoverride --remove "$path" >/dev/null 2>&1
+    dpkg-statoverride --add "$(stat -c%U "$f")" "$(stat -c%G "$f")" "$(stat -c%a "$f")" "$path" >/dev/null 2>&1
+}
