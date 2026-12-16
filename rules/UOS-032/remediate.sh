@@ -16,7 +16,7 @@ common() {
 
     for U in $USER_LIST
     do
-        USER_HOME=$(grep ^$U /etc/passwd | cut -d: -f6)
+        USER_HOME=$(getent passwd "$U" | cut -d: -f6)
         dir_should_exist "${USER_HOME}"
         file_should_be_owned_by "${USER_HOME}" "$U"
     done
@@ -25,7 +25,6 @@ common() {
 
 ubuntu2004() {
     common
-    usermod --shell /usr/sbin/nologin dcmtk
 }
 
 ubuntu2404() {
