@@ -10,7 +10,6 @@ _disable_nis() {
 ubuntu2004() {
     _disable_nis
     apt purge -y nis ypserv ypbind || true
-    apt autoremove -y || true
 }
 
 ubuntu2404() {

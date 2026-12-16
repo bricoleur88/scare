@@ -204,6 +204,8 @@ scare
 - NVIDIA Driver 및 Container Toolkit은 **SCARE 조치 이후**에 설치하세요.
   - nvidia driver를 설치할 때 특정 드라이버 버전을 지정설치 하였을 경우, 이 보안 스크립트의 remediate 수행 후 `apt update` 진행시 NVIDIA Container Toolkit 오류로 `nvidia-smi`가 정상 로드되지 않는 경우가 확인되었습니다.
   - 만약 NVIDIA driver를 이미 설치하였고, 이 스크립트를 실행 후 nvidia 드라이버가 정상적으로 로드되지 않는다면, nvidia 관련 driver를 모두 삭제하고 `sudo apt install nvidia-driver-<version>-open` 과 같이 open GPU 커널 모듈로 설치하면 정상적으로 driver 로드가 됩니다.
+- Docker가 설치된 장비에서 `remediate`를 실행하면 U-28이 Docker bridge 네트워크 대역을 ufw에 허용합니다(컨테이너 → 호스트 통신 유지). 허용하지 않으려면 `sudo SCARE_UFW_DOCKER=0 ./scare remediate` 로 실행하세요.
+  - `docker run -p`로 공개한 포트는 ufw를 거치지 않습니다. 내부용 포트는 `-p 127.0.0.1:포트:포트`로 바인딩하세요.
 - Docker 환경에서는 `docker` 명령 실행 권한이 변경될 수 있으므로 조치 후 `sudo usermod -aG docker $USER` 등 후속 작업이 필요할 수 있습니다.
 
 ### SSH 접속

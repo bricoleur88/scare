@@ -50,7 +50,6 @@ ubuntu2004() {
 
 ubuntu2404() {
     common
-    remove_insecure_packages
     sudo systemctl daemon-reload
     sudo systemctl restart ssh.socket
 }

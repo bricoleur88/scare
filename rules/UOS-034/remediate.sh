@@ -4,7 +4,7 @@ source ../utils
 
 
 ubuntu2004() {
-    apt remove -y finger --auto-remove
+    apt remove -y finger
 }
 
 ubuntu2404() {

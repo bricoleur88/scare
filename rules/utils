@@ -670,23 +670,17 @@ package_remove_if_installed() {
     fi
 }
 
-# 한 번에 정리
-remove_insecure_packages() {
-    local pkgs=(telnetd bind9 ftpd vsftpd sendmail postfix)
-
-    # apt 메타데이터 업데이트(필요 시)
-    DEBIAN_FRONTEND=noninteractive apt-get update -y >/dev/null 2>&1 || true
-
-    local fail=0
-    for p in "${pkgs[@]}"; do
-        package_remove_if_installed "$p" || fail=1
-    done
-
-    # 남은 의존성 정리
-    DEBIAN_FRONTEND=noninteractive apt-get autoremove -y >/dev/null 2>&1 || true
-    apt-get autoclean -y >/dev/null 2>&1 || true
-
-    return $fail
+# 소유자/그룹이 없는 파일 탐색 (UOS-015)
+#   $1 : -nouser | -nogroup
+# 아래 경로는 호스트 계정과 무관하게 UID/GID 가 정해지는 정상 경로이므로 제외한다.
+#   - /var/lib/docker, /var/lib/containerd : 컨테이너 이미지/레이어 (컨테이너 내부 UID)
+#   - /var/{cache,lib,log}/private         : systemd DynamicUser 서비스 (예: fwupd)
+find_orphan_files() {
+    find / \
+        \( -path /sys -o -path /proc -o -path /run \
+           -o -path /var/lib/docker -o -path /var/lib/containerd \
+           -o -path /var/cache/private -o -path /var/lib/private -o -path /var/log/private \) -prune \
+        -o "$1" -print 2>/dev/null
 }
 
 # kisa 2026 - login.defs 패스워드 최대/최소 사용 기간 스캔 (1,90)

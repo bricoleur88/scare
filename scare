@@ -91,7 +91,8 @@ do
     cd rules/"$LIS"
     echo -e "${LIGHTCYAN}$PROFILE_RULE${NOCOLOR} : ${LIGHTBLUE}$PROFILE_RULE_TITLE${NOCOLOR}"
     if [ -f $MODE.sh ];then
-        bash $MODE.sh
+        # 규칙 스크립트가 프로파일(stdin)을 읽어 가지 않도록 stdin 을 분리한다
+        bash $MODE.sh </dev/null
     else
         echo "$MODE.sh not found. skip"
     fi
