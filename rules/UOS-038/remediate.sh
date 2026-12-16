@@ -4,7 +4,7 @@ source ../utils
 
 
 ubuntu2004() {
-    apt remove -y inetd xinetd
+    packages_remove_if_installed $INETD_PACKAGES
 }
 
 ubuntu2404() {

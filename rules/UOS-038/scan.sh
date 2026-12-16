@@ -14,8 +14,7 @@ common() {
     # smtp   : 상황에 따라 필요한 서비스
 
     # echo/discard/daytime/chargen 서비스만 점검 대상
-    package_should_not_be_installed inetd
-    package_should_not_be_installed xinetd
+    packages_should_not_be_installed $INETD_PACKAGES
 }
 
 
