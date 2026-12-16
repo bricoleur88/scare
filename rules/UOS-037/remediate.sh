@@ -13,6 +13,7 @@ _allow_user() {
 
 _fix_cron() {
     chmod 750 /usr/bin/crontab
+    statoverride_keep_current /usr/bin/crontab
     chown root /etc/crontab
     chmod 640 /etc/crontab
 
@@ -48,6 +49,7 @@ _fix_at() {
     # SUID/SGID 제거 + 750 (root 만 사용)
     chown root:root /usr/bin/at
     chmod 750 /usr/bin/at
+    statoverride_keep_current /usr/bin/at
 
     rm -f /etc/at.deny
     _allow_user /etc/at.allow root
