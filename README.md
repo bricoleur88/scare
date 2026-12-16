@@ -78,6 +78,8 @@ sudo ./scare remediate ubuntu
 | `SCARE_SKIP` | 건너뛸 항목. 공백 또는 쉼표로 구분하며 `UOS-028`, `U-28` 형식 모두 사용 가능 |
 | `SCARE_UFW_DOCKER=0` | U-28에서 Docker bridge 네트워크 대역을 ufw에 허용하지 않음 |
 | `SCARE_NO_HOLD=1` | remediate 중 GPU 드라이버·커널·컨테이너 런타임 패키지를 hold하지 않음 |
+| `SCARE_UU_BLACKLIST=0` | U-64에서 GPU 드라이버·커널·Docker 패키지를 자동 업데이트 대상에서 제외하지 않음 |
+| `SCARE_SNMP_ALLOW=<주소>` | U-61에서 출발지 제한이 없는 SNMP community에 지정할 모니터링 서버 주소 |
 
 ```bash
 # 방화벽(U-28)과 자동 패치(U-64) 항목을 제외하고 조치
@@ -215,15 +217,32 @@ scare
 - 이미 서비스가 다수 운용중인 환경이라면 remediate 에는 주의하여야 합니다.
 - 가급적 새로 배포되는 환경에서 Ubuntu 설치 후 scan - remediate로 기본적인 조치를 하고, 서비스를 설치하여 scan 을 통해 취약점을 조치해나가면서 scan을 반복하여 항목을 clear 해나가는 방향을 권장합니다. 
 - docker 환경과 nvidia driver 설치 환경에서만 테스트가 되어있어 그 외의 환경에서는 remediate 는 사용상 주의가 필요합니다.  
+- 특정 항목을 제외하려면 `SCARE_SKIP`을 사용하세요. (위 "실행 옵션" 참고)
 
 ### NVIDIA / Docker 환경
 
-- NVIDIA Driver 및 Container Toolkit은 **SCARE 조치 이후**에 설치하세요.
-  - nvidia driver를 설치할 때 특정 드라이버 버전을 지정설치 하였을 경우, 이 보안 스크립트의 remediate 수행 후 `apt update` 진행시 NVIDIA Container Toolkit 오류로 `nvidia-smi`가 정상 로드되지 않는 경우가 확인되었습니다.
-  - 만약 NVIDIA driver를 이미 설치하였고, 이 스크립트를 실행 후 nvidia 드라이버가 정상적으로 로드되지 않는다면, nvidia 관련 driver를 모두 삭제하고 `sudo apt install nvidia-driver-<version>-open` 과 같이 open GPU 커널 모듈로 설치하면 정상적으로 driver 로드가 됩니다.
-- Docker가 설치된 장비에서 `remediate`를 실행하면 U-28이 Docker bridge 네트워크 대역을 ufw에 허용합니다(컨테이너 → 호스트 통신 유지). 허용하지 않으려면 `sudo SCARE_UFW_DOCKER=0 ./scare remediate` 로 실행하세요.
-  - `docker run -p`로 공개한 포트는 ufw를 거치지 않습니다. 내부용 포트는 `-p 127.0.0.1:포트:포트`로 바인딩하세요.
+v1.0.0에서는 NVIDIA Driver와 Container Toolkit을 SCARE 조치 이후에 설치하도록 안내했습니다. 원인이던 동작을 제거했으므로 이미 설치된 장비에서도 `remediate`를 실행할 수 있습니다.
+
+- **원인**: U-49의 `apt upgrade -y bind9`가 시스템 전체를 업그레이드하여 커널·NVIDIA 드라이버·Container Toolkit 버전이 조치 중에 바뀌었습니다. 현재는 bind9가 설치된 경우에만 bind9만 업그레이드합니다.
+- **조치 중 보호**: NVIDIA 드라이버나 Docker가 감지되면 `remediate` 동안 드라이버·커널·컨테이너 런타임 패키지를 hold하고, 끝난 뒤 조치 전후 상태를 비교해 알려 줍니다.
+- **자동 업데이트(U-64)**: GPU 드라이버·커널(NVIDIA 장비)과 Docker 패키지를 unattended-upgrades 대상에서 제외합니다(`/etc/apt/apt.conf.d/51scare-unattended-blacklist`). 제외한 패키지는 점검 시간에 수동으로 업데이트하고 재부팅해야 합니다. `SCARE_UU_BLACKLIST=0`으로 끌 수 있습니다.
+- **방화벽(U-28)**: Docker가 실행 중이면 bridge 네트워크 대역을 ufw에 허용합니다(컨테이너 → 호스트 통신 유지). `SCARE_UFW_DOCKER=0`으로 끌 수 있습니다.
+  - `docker run -p`로 공개한 포트는 ufw를 거치지 않습니다. `scan`의 U-28이 모든 인터페이스로 공개된 컨테이너 포트를 따로 보여 줍니다. 내부용 포트는 `-p 127.0.0.1:포트:포트`로 바인딩하세요.
+- **파일 점검(U-15)**: `/var/lib/docker`, `/var/lib/containerd`는 점검 대상에서 제외합니다.
 - Docker 환경에서는 `docker` 명령 실행 권한이 변경될 수 있으므로 조치 후 `sudo usermod -aG docker $USER` 등 후속 작업이 필요할 수 있습니다.
+
+위 동작은 Ubuntu 24.04 컨테이너에서 검증했으며, NVIDIA 드라이버가 설치된 실제 장비에서는 검증하지 못했습니다. 처음 적용하는 장비에서는 조치 후 다음을 확인하세요.
+
+```bash
+nvidia-smi
+docker run --rm --gpus all ubuntu:24.04 nvidia-smi
+```
+
+이전 버전으로 조치한 뒤 `nvidia-smi`가 동작하지 않는 장비는 다음 순서로 복구합니다.
+
+1. 재부팅합니다. 드라이버 라이브러리와 커널 모듈의 버전이 어긋난 경우는 재부팅으로 해결됩니다.
+2. 여전히 실패하면 `dkms status`로 현재 커널용 모듈이 있는지 확인하고, 없으면 `sudo apt install linux-headers-$(uname -r) && sudo dkms autoinstall`을 실행합니다. 그래도 안 되면 새 커널을 지원하는 드라이버(`nvidia-driver-<version>-open` 등)로 다시 설치합니다.
+3. 드라이버가 정상이면 `sudo systemctl restart nvidia-cdi-refresh.service`로 CDI 스펙을 다시 만듭니다.
 
 ### SSH 접속
 
