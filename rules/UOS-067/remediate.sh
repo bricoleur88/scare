@@ -24,10 +24,27 @@ ubuntu2404() {
 
     ok "tightened /var/log file permissions (no permission bits were added)"
 
+    # syslog 계정이 없는 시스템(최소 설치, 컨테이너)에서는 find 의 "-user syslog" 가 오류로 끝나므로
+    # 계정이 있을 때만 조건에 넣는다.
+    local not_sys=(! -user root)
+    id syslog >/dev/null 2>&1 && not_sys+=(! -user syslog)
+
+    # 3-0) /var/log/installer : OS 설치 프로그램이 남긴 기록으로, 설치 후에는 아무도 쓰지 않는다.
+    #      Ubuntu Desktop 설치 프로그램은 일부 파일을 첫 사용자 계정(UID 1000) 소유로 남기므로 root 로 바꾼다.
+    if [ -d /var/log/installer ]; then
+        local inst
+        inst=$(find /var/log/installer -xdev -type f "${not_sys[@]}" 2>/dev/null)
+        if [ -n "$inst" ]; then
+            find /var/log/installer -xdev -type f "${not_sys[@]}" -exec chown root:root {} +
+            ok "installer logs left under a user account are now owned by root:"
+            printf '%s\n' "$inst"
+        fi
+    fi
+
     # 3) 소유자가 root/syslog 가 아닌 로그는 서비스 계정(mysql, _chrony 등)이 직접 기록하는
     #    파일일 수 있어 자동으로 바꾸지 않고 목록만 출력한다.
     local others
-    others=$(find /var/log -xdev -type f ! -user root ! -user syslog \
+    others=$(find /var/log -xdev -type f "${not_sys[@]}" \
         ! -path '/var/log/journal/*' ! -path '/var/log/private/*' \
         -printf '%u:%g %m %p\n' 2>/dev/null)
     if [ -n "$others" ]; then
